@@ -5,7 +5,6 @@ import { Card } from "../components/Card";
 import { Chip } from "../components/Chip";
 import { Field } from "../components/Field";
 import { EmptyView, ErrorView, LoadingView } from "../components/StateViews";
-import { MonthNav } from "../home/MonthNav";
 import { useCalendarMonth } from "../api/hooks";
 import type { Category, Currency, Household, Member } from "../api/types";
 import { errorMessage } from "../api/errors";
@@ -17,11 +16,11 @@ import { colors, type as t } from "../theme";
 // "Other" is a neutral gray, never one of the category colors
 const OTHER_COLOR = colors.outline;
 
-// the month is the analytics screen's, so the budget card follows the same picker
-type Props = { household: Household; categories: Category[]; members: Member[]; month: string; currentMonth: string; onMonthChange: (month: string) => void };
+// the month is the analytics screen's (its picker is at the top), so the budget card follows the same month
+type Props = { household: Household; categories: Category[]; members: Member[]; month: string; currentMonth: string };
 
 // A donut of one month's real expenses (no projections), by category or by payer, in one currency at a time (DonutChart).
-export function BreakdownCard({ household, categories, members, month, currentMonth, onMonthChange }: Props) {
+export function BreakdownCard({ household, categories, members, month, currentMonth }: Props) {
   const [by, setBy] = useState<GroupBy>("category");
   const [chosenCurrency, setChosenCurrency] = useState<Currency | null>(null);
   const calendar = useCalendarMonth(household.id, month);
@@ -51,7 +50,6 @@ export function BreakdownCard({ household, categories, members, month, currentMo
           <Chip label="Payer" active={by === "payer"} onPress={() => setBy("payer")} />
         </View>
       </Field>
-      <MonthNav month={month} current={currentMonth} onChange={onMonthChange} />
       {currencies.length > 1 && (
         <Field label="Currency">
           <View style={styles.chips} accessibilityRole="radiogroup">

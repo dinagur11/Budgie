@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { AppHeader } from "../src/components/AppHeader";
+import { Button } from "../src/components/Button";
 import { Card } from "../src/components/Card";
 import { Chip } from "../src/components/Chip";
 import { Field } from "../src/components/Field";
@@ -44,6 +45,9 @@ export default function ProfileScreen() {
               <Text style={styles.premiumText}>Premium</Text>
             </View>
           )}
+          <View style={styles.settings}>
+            <Button label="Settings" icon="settings" variant="tonal" compact onPress={() => router.push("/account-settings")} />
+          </View>
         </View>
         <Text style={styles.subtitle}>What you paid, in every household you're in.</Text>
       </View>
@@ -170,6 +174,7 @@ const styles = StyleSheet.create({
   heading: { gap: 2, marginTop: 8 },
   nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   premium: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.secondary, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  settings: { marginLeft: "auto" },
   premiumText: { ...t.labelMd, color: colors.onSecondary },
   title: { ...t.headlineMd, color: colors.onSurface },
   subtitle: { ...t.bodyMd, color: colors.onSurfaceVariant },

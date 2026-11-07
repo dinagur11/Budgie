@@ -8,6 +8,7 @@ import { ErrorView, LoadingView } from "../../src/components/StateViews";
 import { BreakdownCard } from "../../src/analytics/BreakdownCard";
 import { BudgetCard } from "../../src/analytics/BudgetCard";
 import { MonthlyCard } from "../../src/analytics/MonthlyCard";
+import { MonthNav } from "../../src/home/MonthNav";
 import { useHouseholdSelection } from "../../src/household/HouseholdContext";
 import { useCategories, useHousehold, useMembers } from "../../src/api/hooks";
 import type { Category, Household, Member } from "../../src/api/types";
@@ -27,7 +28,7 @@ export default function AnalyticsScreen() {
 
   if (selectedId === null)
     return (
-      <Screen inTabs header={header}>
+      <Screen inTabs noFabGap header={header}>
         <Placeholder icon="pie-chart" title="No household yet" text="Create a household to see where its money goes." />
       </Screen>
     );
@@ -35,16 +36,16 @@ export default function AnalyticsScreen() {
   const failed = queries.find((q) => q.isError);
   if (failed)
     return (
-      <Screen inTabs header={header}>
+      <Screen inTabs noFabGap header={header}>
         <Card><ErrorView message={errorMessage(failed.error)} onRetry={() => queries.forEach((q) => void q.refetch())} /></Card>
       </Screen>
     );
   if (!household.data || !categories.data || !members.data)
-    return <Screen inTabs header={header}><LoadingView /></Screen>;
+    return <Screen inTabs noFabGap header={header}><LoadingView /></Screen>;
 
   const currentMonth = monthOf(todayInTimeZone(household.data.timeZone));
   return (
-    <Screen inTabs header={header}>
+    <Screen inTabs noFabGap header={header}>
       {/* keyed by household, so switching households starts over on its current month */}
       <MonthCards key={`month-${household.data.id}`} household={household.data} categories={categories.data} members={members.data} currentMonth={currentMonth} />
       <MonthlyCard key={`monthly-${household.data.id}`} household={household.data} currentMonth={currentMonth} />
@@ -52,14 +53,15 @@ export default function AnalyticsScreen() {
   );
 }
 
-// the cards that follow the breakdown's month picker: the budget (only with a limit) and the breakdown
+// the month picker at the top and the cards that follow it: the budget (only with a limit) and the breakdown
 function MonthCards({ household, categories, members, currentMonth }: { household: Household; categories: Category[]; members: Member[]; currentMonth: string }) {
   const [month, setMonth] = useState(currentMonth);
   const limit = household.monthlyLimit;
   return (
     <>
+      <MonthNav month={month} current={currentMonth} onChange={setMonth} />
       {limit !== null && <BudgetCard household={{ ...household, monthlyLimit: limit }} month={month} currentMonth={currentMonth} />}
-      <BreakdownCard household={household} categories={categories} members={members} month={month} currentMonth={currentMonth} onMonthChange={setMonth} />
+      <BreakdownCard household={household} categories={categories} members={members} month={month} currentMonth={currentMonth} />
     </>
   );
 }

@@ -29,7 +29,7 @@ export default function SettingsScreen() {
   const household = useHousehold(selectedId);
 
   return (
-    <Screen inTabs header={<AppHeader onBack={back} center={selectedId !== null ? <HouseholdSwitcher /> : undefined} />}>
+    <Screen inTabs noFabGap header={<AppHeader onBack={back} center={selectedId !== null ? <HouseholdSwitcher /> : undefined} />}>
       {selectedId === null ? (
         <Placeholder icon="settings" title="No household yet" text="Create a household to change its settings here." />
       ) : household.isError ? (

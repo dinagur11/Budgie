@@ -18,10 +18,12 @@ type Props = {
   top?: ReactNode;
   // a bar under the scroll view, outside it (it handles the bottom safe area itself)
   footer?: ReactNode;
+  // no room kept at the bottom for the FAB (screens that never show one)
+  noFabGap?: boolean;
 };
 
 // Safe areas, keyboard avoiding and scrolling; content is centered with a max width of 384 and 12dp gutters.
-export function Screen({ children, header, inTabs = false, refreshing, onRefresh, centered = false, overlay, top, footer }: Props) {
+export function Screen({ children, header, inTabs = false, refreshing, onRefresh, centered = false, overlay, top, footer, noFabGap = false }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.root}>
@@ -34,7 +36,7 @@ export function Screen({ children, header, inTabs = false, refreshing, onRefresh
             styles.content,
             {
               paddingTop: header ? 2 : top ? 0 : insets.top + spacing.xl,
-              paddingBottom: (inTabs || footer ? 0 : insets.bottom) + (footer ? 24 : 96),
+              paddingBottom: (inTabs || footer ? 0 : insets.bottom) + (footer || noFabGap ? 24 : 96),
             },
             centered && styles.centered,
           ]}
