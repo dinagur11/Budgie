@@ -58,10 +58,10 @@ async function assertScansLeft(userId: number, householdId: number) {
 // Records one analysis before the LLM call. Locks the user row so two concurrent analyses can't both take the last scan;
 // the premium status is read under the same lock.
 async function reserveScan(userId: number, today: string) {
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const [user] = await tx.$queryRaw<{ isPremium: boolean; premiumEndsAt: Date | null }[]>`SELECT "isPremium", "premiumEndsAt" FROM "User" WHERE id = ${userId} FOR UPDATE`;
     if (await scansToday(userId, today, tx) >= dailyCap(isPremiumActive(user))) throw new HttpError(429, LIMIT_MESSAGE);
-    await tx.receiptScan.create({ data: { userId, day: new Date(today) } });
+    return tx.receiptScan.create({ data: { userId, day: new Date(today) }, select: { id: true } });
   });
 }
 
@@ -95,7 +95,7 @@ export async function createReceiptUpload(householdId: number, userId: number, i
   return { key, uploadUrl, expiresAt };
 }
 
-// Only an analysis that reaches the LLM uses up a scan (a missing or invalid image doesn't); the image is deleted either way.
+// Completed analyses count even when the image is not a receipt; the image is deleted either way.
 export async function analyzeReceipt(householdId: number, userId: number, key: string): Promise<ReceiptSuggestion> {
   try {
     const household = await prisma.household.findUnique({
@@ -112,7 +112,7 @@ export async function analyzeReceipt(householdId: number, userId: number, key: s
 
     const image = await downloadReceipt(key);
     const today = todayInTimeZone(household.timeZone);
-    await reserveScan(userId, today);
+    const scan = await reserveScan(userId, today);
 
     let raw: RawReceiptExtraction;
     try {
@@ -124,6 +124,12 @@ export async function analyzeReceipt(householdId: number, userId: number, key: s
     } catch (err) {
       // log only the kind of failure, never the image or the model's answer
       console.error("Receipt extraction failed:", err instanceof Error ? err.name : "unknown error");
+      try {
+        // The unique ID scopes the refund to this request. A second refund is a no-op.
+        await prisma.receiptScan.deleteMany({ where: { id: scan.id } });
+      } catch (refundError) {
+        console.error("Receipt scan refund failed:", scan.id, refundError instanceof Error ? refundError.name : "unknown error");
+      }
       throw new HttpError(502, "Couldn't read the receipt");
     }
 

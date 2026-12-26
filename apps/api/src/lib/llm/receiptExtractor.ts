@@ -95,5 +95,14 @@ export async function extractReceipt(
   if (response.status !== "completed") {
     throw new Error(`Receipt extraction ended with status ${response.status}`);
   }
-  return JSON.parse(response.output_text) as RawReceiptExtraction;
+  const raw = JSON.parse(response.output_text);
+  if (
+    typeof raw?.isReceipt !== "boolean" ||
+    [raw.name, raw.currency, raw.date, raw.description].some((value) => value !== null && typeof value !== "string") ||
+    (raw.amount !== null && !Number.isFinite(raw.amount)) ||
+    (raw.categoryId !== null && !Number.isInteger(raw.categoryId))
+  ) {
+    throw new Error("Invalid receipt extraction response");
+  }
+  return raw;
 }
