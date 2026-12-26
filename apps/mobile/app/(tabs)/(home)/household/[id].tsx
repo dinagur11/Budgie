@@ -111,7 +111,7 @@ export default function HouseholdScreen() {
             myId={me.data.id}
             role={household.data.role}
           />
-          <RecurringCard householdId={household.data.id} rules={rules.data} members={members.data} myId={me.data.id} role={household.data.role} />
+          <RecurringCard householdId={household.data.id} rules={rules.data} members={members.data} myId={me.data.id} role={household.data.role} today={today} />
           <CalendarCard calendar={calendar.data} today={today} categories={categories.data} />
         </>
       )}

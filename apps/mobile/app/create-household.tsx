@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { Screen } from "../src/components/Screen";
 import { Card } from "../src/components/Card";
 import { TextField } from "../src/components/TextField";
+import { TimeZonePicker } from "../src/components/TimeZonePicker";
 import { Button } from "../src/components/Button";
 import { Banner } from "../src/components/Banner";
 import { useCreateHousehold } from "../src/api/hooks";
@@ -52,15 +53,8 @@ export default function CreateHouseholdScreen() {
         </View>
         <TextField label="Monthly limit (optional)" value={limit} onChangeText={setLimit} error={errors.limit} keyboardType="decimal-pad" placeholder="No limit" />
         <Text style={styles.hint}>In {currency}. Only expenses in {currency} count toward it. Leave empty for no limit.</Text>
-        <TextField
-          label="Time zone"
-          value={timeZone}
-          onChangeText={setTimeZone}
-          error={errors.timeZone}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <Text style={styles.hint}>From this device. It decides when a day ends for the whole household.</Text>
+        <TimeZonePicker value={timeZone} onChange={setTimeZone} error={errors.timeZone} />
+        <Text style={styles.hint}>This device's time zone to start with. It decides when a day ends for the whole household.</Text>
         <Button label="Create" onPress={submit} loading={create.isPending} />
         <Button label="Cancel" variant="text" onPress={() => router.back()} />
       </Card>

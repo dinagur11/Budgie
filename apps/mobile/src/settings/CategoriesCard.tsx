@@ -132,7 +132,7 @@ function Action({ label, onPress, danger = false }: { label: string; onPress: ()
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   title: { ...t.headlineSm, color: colors.onSurface },
-  label: { ...t.labelMd, color: colors.onSurfaceVariant },
+  label: { ...t.labelMd, color: colors.secondary },
   hint: { ...t.bodySm, color: colors.onSurfaceVariant },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, flexWrap: "wrap" },
   dot: { width: 10, height: 10, borderRadius: 5 },

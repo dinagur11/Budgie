@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { AmountPanel } from "../components/AmountPanel";
 import { Button } from "../components/Button";
@@ -13,7 +13,7 @@ import { errorMessage } from "../api/errors";
 import { canChangeExpense } from "../lib/permissions";
 import { categoryColor } from "../lib/categoryColors";
 import { formatMoney, joinAmounts, projectedLine, spentEntries } from "../lib/money";
-import { applyFilter, filterChoices, sumByCurrency, type ExpenseFilter } from "../lib/expenseFilter";
+import { applyFilter, filterChoices, priceRange, sumByCurrency, type ExpenseFilter } from "../lib/expenseFilter";
 import { monthLabel, monthName, shortDateLabel } from "../lib/dates";
 import { colors, fonts, MIN_TOUCH, radii, type as t } from "../theme";
 
@@ -36,21 +36,35 @@ type Props = {
 
 export function SpendingCard({ month, isCurrentMonth, summary, expenses, categories, members, householdId, myId, role }: Props) {
   const [showAll, setShowAll] = useState(false);
-  // the list's filter: "all", or a category or payer to pick (id null until one is picked, which still shows everything)
-  const [mode, setMode] = useState<"all" | "category" | "payer">("all");
-  const [filterId, setFilterId] = useState<number | null>(null);
+  // the list's filter: "all", or categories or payers to pick (any number; none picked still shows everything)
+  const [mode, setMode] = useState<"all" | "category" | "payer" | "price">("all");
+  const [filterIds, setFilterIds] = useState<number[]>([]);
+  // "By price": the two boxes as typed (decimals in each expense's own currency), empty = no bound
+  const [minText, setMinText] = useState("");
+  const [maxText, setMaxText] = useState("");
   const projected = projectedLine(summary.totals);
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const memberById = new Map(members.map((m) => [m.userId, m]));
-  const filter: ExpenseFilter = mode !== "all" && filterId !== null ? { by: mode, id: filterId } : null;
+  const range = priceRange(minText, maxText);
+  const rangeError = mode === "price" && "error" in range ? range.error : null;
+  const filter: ExpenseFilter =
+    mode === "price"
+      ? "error" in range || (range.min === null && range.max === null) ? null : { by: "price", ...range }
+      : mode !== "all" && filterIds.length > 0 ? { by: mode, ids: filterIds } : null;
   const shown = applyFilter(expenses, filter);
   const visible = showAll ? shown : shown.slice(0, FIRST_ROWS);
-  const choices = mode === "all" ? [] : filterChoices(expenses, mode);
+  const choices = mode === "category" || mode === "payer" ? filterChoices(expenses, mode) : [];
   const choiceLabel = (id: number) =>
     mode === "category" ? categoryName.get(id) ?? "Uncategorized" : (memberById.get(id)?.name ?? "Unknown") + (memberById.get(id)?.isActive === false ? " (left)" : "");
-  const pickMode = (next: "all" | "category" | "payer") => {
+  const pickMode = (next: "all" | "category" | "payer" | "price") => {
     setMode(next);
-    setFilterId(null);
+    setFilterIds([]);
+    setMinText("");
+    setMaxText("");
+    setShowAll(false);
+  };
+  const toggleId = (id: number) => {
+    setFilterIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
     setShowAll(false);
   };
 
@@ -70,16 +84,26 @@ export function SpendingCard({ month, isCurrentMonth, summary, expenses, categor
             <SmallChip label="All" active={mode === "all"} onPress={() => pickMode("all")} />
             <SmallChip label="By category" active={mode === "category"} onPress={() => pickMode("category")} />
             <SmallChip label="By payer" active={mode === "payer"} onPress={() => pickMode("payer")} />
+            <SmallChip label="By price" active={mode === "price"} onPress={() => pickMode("price")} />
           </View>
-          {mode !== "all" && (
-            <View style={styles.choiceRow} accessibilityRole="radiogroup">
+          {mode === "price" && (
+            <View style={styles.priceRow}>
+              <PriceBox label="Min" value={minText} onChange={(v) => { setMinText(v); setShowAll(false); }} invalid={!!rangeError} />
+              <Text style={styles.priceDash}>–</Text>
+              <PriceBox label="Max" value={maxText} onChange={(v) => { setMaxText(v); setShowAll(false); }} invalid={!!rangeError} />
+            </View>
+          )}
+          {rangeError && <Text style={styles.priceError} accessibilityLiveRegion="polite">{rangeError}</Text>}
+          {(mode === "category" || mode === "payer") && (
+            <View style={styles.choiceRow} accessibilityLabel={mode === "category" ? "Categories to show" : "Payers to show"}>
               {choices.map((id) => (
                 <SmallChip
                   key={id}
                   label={choiceLabel(id)}
                   dot={mode === "category" ? categoryColor(id) : undefined}
-                  active={filterId === id}
-                  onPress={() => { setFilterId(filterId === id ? null : id); setShowAll(false); }}
+                  active={filterIds.includes(id)}
+                  role="checkbox"
+                  onPress={() => toggleId(id)}
                 />
               ))}
             </View>
@@ -131,11 +155,12 @@ export function SpendingCard({ month, isCurrentMonth, summary, expenses, categor
 }
 
 // a 32dp chip for the list filter (touch area still 44dp through hitSlop)
-function SmallChip({ label, active, onPress, dot }: { label: string; active: boolean; onPress: () => void; dot?: string }) {
+// (radio for the mode, checkbox for the categories or payers, of which any number can be picked)
+function SmallChip({ label, active, onPress, dot, role = "radio" }: { label: string; active: boolean; onPress: () => void; dot?: string; role?: "radio" | "checkbox" }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
+      accessibilityRole={role}
       accessibilityState={{ checked: active }}
       hitSlop={(MIN_TOUCH - 32) / 2}
       style={({ pressed }) => [styles.smallChip, active && styles.smallChipActive, pressed && !active && { opacity: 0.7 }]}
@@ -143,6 +168,22 @@ function SmallChip({ label, active, onPress, dot }: { label: string; active: boo
       {dot && <View style={[styles.tagDot, { backgroundColor: dot }]} />}
       <Text style={[styles.smallChipText, active && { color: colors.onSecondary }]} numberOfLines={1}>{label}</Text>
     </Pressable>
+  );
+}
+
+// one end of the price range: a decimal amount, empty for no bound
+function PriceBox({ label, value, onChange, invalid }: { label: string; value: string; onChange: (v: string) => void; invalid: boolean }) {
+  return (
+    <TextInput
+      value={value}
+      onChangeText={onChange}
+      placeholder={label}
+      placeholderTextColor={colors.outline}
+      accessibilityLabel={`${label} price`}
+      keyboardType="decimal-pad"
+      maxLength={13}
+      style={[styles.priceBox, invalid && { borderColor: colors.error }]}
+    />
   );
 }
 
@@ -255,6 +296,14 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   choiceRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   filterLabel: { fontFamily: fonts.jakarta700, fontSize: 11, lineHeight: 14, color: colors.outline, marginRight: 2 },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  priceDash: { fontFamily: fonts.inter500, fontSize: 13, color: colors.outline },
+  // no lineHeight: on iOS a single-line TextInput with a fixed lineHeight clips descenders
+  priceBox: {
+    flex: 1, height: MIN_TOUCH, paddingHorizontal: 12, borderRadius: radii.row, borderWidth: 1, borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest, fontFamily: fonts.inter400, fontSize: 13, color: colors.onSurface,
+  },
+  priceError: { fontFamily: fonts.inter400, fontSize: 11, lineHeight: 16, color: colors.error },
   filterSummary: { fontFamily: fonts.inter500, fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
   smallChip: {
     height: 32, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, borderRadius: radii.pill,

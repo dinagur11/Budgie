@@ -15,11 +15,12 @@ import { canChangeRule } from "../lib/permissions";
 import { FREQUENCY_LABELS } from "../lib/recurring";
 import { colors, fonts, MIN_TOUCH, radii, type as t } from "../theme";
 
-type Props = { householdId: number; rules: Rule[]; members: Member[]; myId: number; role: Role };
+// `today` is the household's date: a rule with no more occurrences whose end date is still ahead "ends", not "ended"
+type Props = { householdId: number; rules: Rule[]; members: Member[]; myId: number; role: Role; today: string };
 
 // The household's recurring expenses (active first, then ended), with Edit and Delete for the payer, the creator or an owner.
 // This is the way into a recurring expense: expense rows don't carry their rule's id.
-export function RecurringCard({ householdId, rules, members, myId, role }: Props) {
+export function RecurringCard({ householdId, rules, members, myId, role, today }: Props) {
   const remove = useDeleteRule(householdId);
   const names = new Map(members.map((m) => [m.userId, m]));
   const sorted = [...rules].sort((a, b) => Number(a.nextOccurrence === null) - Number(b.nextOccurrence === null));
@@ -47,17 +48,19 @@ export function RecurringCard({ householdId, rules, members, myId, role }: Props
       {sorted.length === 0 && <EmptyView icon="update" message="No recurring expenses yet" />}
       {sorted.map((r) => {
         const payer = names.get(r.paidById);
+        // no more occurrences (nextOccurrence null); it has only really ended once its end date isn't in the future
         const ended = r.nextOccurrence === null;
+        const endsLater = r.endDate !== null && r.endDate > today;
         return (
-          <View key={r.id} style={[styles.row, ended && styles.endedRow]}>
+          <View key={r.id} style={[styles.row, ended && !endsLater && styles.endedRow]}>
             <View style={styles.rowTop}>
               <View style={[styles.dot, { backgroundColor: categoryColor(r.categoryId) }]} />
               <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
-              {ended && <Pill label="Ended" />}
+              {ended && !endsLater && <Pill label="Ended" />}
               <Text style={styles.amount}>{formatMoney(r.amount, r.currency)}</Text>
             </View>
             <Text style={styles.meta} numberOfLines={2}>
-              {FREQUENCY_LABELS[r.frequency]} • {ended ? (r.endDate ? `ended ${longDateLabel(r.endDate)}` : "ended") : `next ${shortDateLabel(r.nextOccurrence!)}`}
+              {FREQUENCY_LABELS[r.frequency]} • {ended ? (r.endDate ? `${endsLater ? "ends" : "ended"} ${longDateLabel(r.endDate)}` : "ended") : `next ${shortDateLabel(r.nextOccurrence!)}`}
               {!ended && r.endDate ? ` • until ${longDateLabel(r.endDate)}` : ""} • Paid by {payer?.name ?? "Unknown"}
             </Text>
             {r.nearingLimit && <Text style={styles.warning}>Close to the 600-expense limit; it ends by itself there.</Text>}

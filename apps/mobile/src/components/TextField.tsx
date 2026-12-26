@@ -41,7 +41,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField({ label
 
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
-  label: { ...t.labelMd, color: colors.onSurfaceVariant },
+  label: { ...t.labelMd, color: colors.secondary },
   box: {
     flexDirection: "row", alignItems: "center", minHeight: 52, borderRadius: radii.row, borderWidth: 1,
     borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest,

@@ -14,6 +14,6 @@ export function Field({ label, error, children }: { label: string; error?: strin
 }
 
 const styles = StyleSheet.create({
-  label: { ...t.labelMd, color: colors.onSurfaceVariant },
+  label: { ...t.labelMd, color: colors.secondary },
   error: { ...t.bodySm, color: colors.error },
 });

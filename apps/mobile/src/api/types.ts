@@ -2,7 +2,11 @@
 // Dates are "YYYY-MM-DD" strings and months "YYYY-MM"; never turn them into Date objects.
 // Money is an integer in minor units (cents).
 
-export const CURRENCIES = ["ILS", "USD", "EUR", "GBP", "RUB", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK"] as const;
+// every value of the backend's Currency enum (all with 2 decimals), in the enum's order; names are in src/lib/currencies.ts
+export const CURRENCIES = [
+  "ILS", "USD", "EUR", "GBP", "RUB", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF",
+  "TRY", "UAH", "CNY", "INR", "BRL", "MXN", "ZAR", "SGD", "HKD", "THB", "PHP", "AED", "SAR", "EGP",
+] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
 export type Role = "OWNER" | "MEMBER";

@@ -15,7 +15,8 @@ type Dot = { categoryId: number; scheduled: boolean };
 
 // A month grid with today highlighted. Each day shows one dot per category (up to 3), in the category's color:
 // filled for real expenses, hollow for future occurrences of recurring rules. `today` is the household's date.
-// Tapping a day with dots (or hovering it, on the web) lists that day's expenses by name under the grid.
+// Tapping a day of the month (or hovering a day with dots, on the web) lists that day's expenses by name under the grid,
+// or says there are none.
 export function CalendarCard({ calendar, today, categories }: { calendar: CalendarMonth; today: string; categories: Category[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const dotsByDay = new Map<string, Dot[]>();
@@ -48,11 +49,11 @@ export function CalendarCard({ calendar, today, categories }: { calendar: Calend
             <View key={c.date} style={styles.cell}>
               <Pressable
                 onPress={() => setPicked((cur) => (cur === c.date ? null : c.date))}
-                onHoverIn={() => setPicked(c.date)}
-                disabled={dots.length === 0}
+                onHoverIn={() => { if (dots.length > 0) setPicked(c.date); }}
+                disabled={!c.inMonth}
                 accessibilityRole="button"
                 accessibilityLabel={`${longDateLabel(c.date)}: show its expenses`}
-                accessibilityState={{ selected: picked === c.date, disabled: dots.length === 0 }}
+                accessibilityState={{ selected: picked === c.date, disabled: !c.inMonth }}
                 style={[styles.dayBox, isToday && styles.today, picked === c.date && styles.picked]}
               >
                 <Text style={[styles.day, !c.inMonth && styles.otherMonth, isToday && styles.todayText]}>{c.day}</Text>
@@ -89,7 +90,6 @@ function DayList({ date, calendar, today, onClose }: { date: string; calendar: C
     ...calendar.expenses.filter((e) => e.date === date).map((e) => ({ key: `e${e.id}`, name: e.name, amount: e.amount, currency: e.currency, categoryId: e.categoryId, scheduled: false })),
     ...calendar.projected.filter((p) => p.date === date && p.date > today).map((p) => ({ key: `p${p.ruleId}`, name: p.name, amount: p.amount, currency: p.currency, categoryId: p.categoryId, scheduled: true })),
   ];
-  if (items.length === 0) return null;
   return (
     <View style={styles.dayList} accessibilityLiveRegion="polite">
       <View style={styles.dayListHeader}>
@@ -98,6 +98,7 @@ function DayList({ date, calendar, today, onClose }: { date: string; calendar: C
           <Icon name="close" size={16} color={colors.outline} />
         </Pressable>
       </View>
+      {items.length === 0 && <Text style={styles.dayEmpty}>No expenses for this day</Text>}
       {items.map((it) => (
         <View key={it.key} style={styles.dayItem}>
           <CategoryDot color={categoryColor(it.categoryId)} hollow={it.scheduled} />
@@ -130,6 +131,7 @@ const styles = StyleSheet.create({
   dayList: { backgroundColor: colors.surfaceContainerLow, borderRadius: 12, padding: 10, gap: 6 },
   dayListHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dayListTitle: { fontFamily: fonts.jakarta700, fontSize: 12, lineHeight: 16, color: colors.onSurface },
+  dayEmpty: { fontFamily: fonts.inter400, fontSize: 12, lineHeight: 16, color: colors.onSurfaceVariant },
   dayItem: { flexDirection: "row", alignItems: "center", gap: 8 },
   dayItemName: { flex: 1, fontFamily: fonts.inter500, fontSize: 12, lineHeight: 16, color: colors.onSurface },
   dayItemAmount: { fontFamily: fonts.jakarta700, fontSize: 12, lineHeight: 16, color: colors.onSurface },

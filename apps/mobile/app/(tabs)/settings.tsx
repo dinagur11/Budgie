@@ -11,6 +11,7 @@ import { Placeholder } from "../../src/components/Placeholder";
 import { Screen } from "../../src/components/Screen";
 import { ErrorView, LoadingView } from "../../src/components/StateViews";
 import { TextField } from "../../src/components/TextField";
+import { TimeZonePicker } from "../../src/components/TimeZonePicker";
 import { CategoriesCard } from "../../src/settings/CategoriesCard";
 import { useHouseholdSelection } from "../../src/household/HouseholdContext";
 import { useDeleteHousehold, useHousehold, useLeaveHousehold, useUpdateHousehold, type HouseholdUpdate } from "../../src/api/hooks";
@@ -94,8 +95,8 @@ function HouseholdForm({ household }: { household: Household }) {
       <TextField label="Name" value={name} onChangeText={setName} error={errors.name} maxLength={100} returnKeyType="done" />
       <CurrencyPicker value={currency} onChange={setCurrency} />
       <Text style={styles.hint}>Pre-fills new expenses. Each expense still has its own currency.</Text>
-      <TextField label="Time zone" value={timeZone} onChangeText={setTimeZone} error={errors.timeZone} autoCapitalize="none" autoCorrect={false} />
-      <Text style={styles.hint}>An IANA name such as Asia/Jerusalem. It decides when a day ends for the whole household.</Text>
+      <TimeZonePicker value={timeZone} onChange={setTimeZone} error={errors.timeZone} />
+      <Text style={styles.hint}>It decides when a day ends for the whole household.</Text>
       <TextField label="Monthly limit (optional)" value={limit} onChangeText={setLimit} error={errors.limit} keyboardType="decimal-pad" placeholder="No limit" />
       <Text style={styles.hint}>In {currency}. Only expenses in {currency} count toward it. Leave empty for no limit.</Text>
       <Button label="Save changes" onPress={save} loading={update.isPending} disabled={!dirty} />

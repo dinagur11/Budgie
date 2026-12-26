@@ -10,21 +10,23 @@ export type Slice = { key: number | null; amount: number };
 export const MAX_SLICES = 6;
 
 // the month's expenses in one currency (amounts in different currencies are never added together), grouped by
-// category or payer, largest first; past MAX_SLICES the smallest ones fold into one "Other" slice at the end
-export function groupSpending(expenses: Expense[], by: GroupBy, currency: Currency): Slice[] {
+// category or payer, largest first; past MAX_SLICES the smallest ones fold into one "Other" slice at the end,
+// unless `fold` is false (the breakdown's "Show all"), which keeps every group
+export function groupSpending(expenses: Expense[], by: GroupBy, currency: Currency, fold = true): Slice[] {
   const sums = new Map<number, number>();
   for (const e of expenses) {
     if (e.currency !== currency) continue;
     const key = by === "category" ? e.categoryId : e.paidById;
     sums.set(key, (sums.get(key) ?? 0) + e.amount);
   }
-  return foldSlices([...sums].map(([key, amount]) => ({ key, amount })));
+  return foldSlices([...sums].map(([key, amount]) => ({ key, amount })), fold);
 }
 
 // largest first (ties by key), zeros dropped; past MAX_SLICES the smallest fold into one "Other" slice (key null) at the end
-export function foldSlices(parts: { key: number; amount: number }[]): Slice[] {
+// (with `fold` false, nothing folds)
+export function foldSlices(parts: { key: number; amount: number }[], fold = true): Slice[] {
   const slices: Slice[] = parts.filter((p) => p.amount > 0).sort((a, b) => b.amount - a.amount || a.key - b.key);
-  if (slices.length <= MAX_SLICES) return slices;
+  if (!fold || slices.length <= MAX_SLICES) return slices;
   const kept = slices.slice(0, MAX_SLICES - 1);
   const other = slices.slice(MAX_SLICES - 1).reduce((sum, s) => sum + s.amount, 0);
   return [...kept, { key: null, amount: other }];

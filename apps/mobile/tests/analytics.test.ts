@@ -24,6 +24,16 @@ describe("groupSpending", () => {
   });
 });
 
+describe("groupSpending without folding", () => {
+  it("keeps every group, largest first, with no Other slice", () => {
+    const many = Array.from({ length: 9 }, (_, i) => expense(i + 1, 100 * (i + 1), i + 1, 1));
+    const slices = groupSpending(many, "category", "ILS", false);
+    expect(slices).toHaveLength(9);
+    expect(slices.map((s) => s.key)).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    expect(foldSlices([{ key: 1, amount: 0 }, { key: 2, amount: 3 }], false)).toEqual([{ key: 2, amount: 3 }]);
+  });
+});
+
 describe("foldSlices", () => {
   it("drops zeros and sorts", () => {
     expect(foldSlices([{ key: 2, amount: 5 }, { key: 1, amount: 0 }, { key: 3, amount: 9 }])).toEqual([{ key: 3, amount: 9 }, { key: 2, amount: 5 }]);
